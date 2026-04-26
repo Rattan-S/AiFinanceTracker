@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Finance Tracker</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f4;
+      color: #333;
+    }
+
+    header {
+      background: #2c3e50;
+      color: white;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    header h1 { font-size: 1.3rem; }
+
+    .api-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+    }
+    .api-row input {
+      padding: 5px 8px;
+      border-radius: 4px;
+      border: none;
+      font-size: 0.8rem;
+      width: 220px;
+    }
+
+    main {
+      max-width: 960px;
+      margin: 24px auto;
+      padding: 0 16px;
+    }
+
+    /* Summary cards */
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .card {
+      background: white;
+      border-radius: 6px;
+      padding: 16px 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    }
+    .card .label { font-size: 0.8rem; color: #777; margin-bottom: 6px; }
+    .card .value { font-size: 1.5rem; font-weight: bold; }
+    .card .value.green { color: #27ae60; }
+    .card .value.red   { color: #e74c3c; }
+
+    /* Two-column layout */
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .panel {
+      background: white;
+      border-radius: 6px;
+      padding: 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    }
+    .panel h2 { font-size: 1rem; margin-bottom: 16px; }
+
+    /* Form */
+    .form-group { margin-bottom: 12px; }
+    .form-group label { display: block; font-size: 0.82rem; color: #555; margin-bottom: 4px; }
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 0.9rem;
+    }
+
+    .type-btns { display: flex; gap: 0; }
+    .type-btn {
+      flex: 1;
+      padding: 8px;
+      border: 1px solid #ccc;
+      background: #f9f9f9;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .type-btn:first-child { border-radius: 4px 0 0 4px; }
+    .type-btn:last-child  { border-radius: 0 4px 4px 0; border-left: none; }
+    .type-btn.active-income  { background: #27ae60; color: white; border-color: #27ae60; }
+    .type-btn.active-expense { background: #e74c3c; color: white; border-color: #e74c3c; }
+
+    .btn {
+      width: 100%;
+      padding: 10px;
+      background: #2c3e50;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+    .btn:hover { background: #3d5166; }
+
+    /* Transaction list */
+    .txn-list { max-height: 320px; overflow-y: auto; }
+    .txn-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid #eee;
+      font-size: 0.87rem;
+    }
+    .txn-item:last-child { border-bottom: none; }
+    .txn-left  { display: flex; flex-direction: column; gap: 2px; }
+    .txn-cat   { font-weight: bold; }
+    .txn-desc  { color: #888; font-size: 0.78rem; }
+    .txn-right { display: flex; align-items: center; gap: 12px; }
+    .txn-date  { color: #aaa; font-size: 0.75rem; }
+    .txn-amt.income  { color: #27ae60; font-weight: bold; }
+    .txn-amt.expense { color: #e74c3c; font-weight: bold; }
+    .del-btn {
+      background: none;
+      border: none;
+      color: #ccc;
+      cursor: pointer;
+      font-size: 1rem;
+      padding: 0 4px;
+    }
+    .del-btn:hover { color: #e74c3c; }
+
+    .empty { color: #aaa; font-size: 0.85rem; padding: 16px 0; }
+
+    /* Category breakdown */
+    .cat-item { margin-bottom: 10px; }
+    .cat-row  { display: flex; justify-content: space-between; font-size: 0.83rem; margin-bottom: 3px; }
+    .bar-bg   { height: 6px; background: #eee; border-radius: 3px; }
+    .bar-fill { height: 6px; background: #e74c3c; border-radius: 3px; }
+
+    /* AI section */
+    .ai-panel {
+      background: white;
+      border-radius: 6px;
+      padding: 20px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+      margin-bottom: 24px;
+    }
+    .ai-panel h2 { font-size: 1rem; margin-bottom: 12px; }
+    .ai-btn {
+      padding: 9px 20px;
+      background: #8e44ad;
+      color: white;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.88rem;
+    }
+    .ai-btn:hover   { background: #a055c0; }
+    .ai-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .ai-output {
+      margin-top: 14px;
+      padding: 14px;
+      background: #f9f6fc;
+      border-left: 3px solid #8e44ad;
+      font-size: 0.87rem;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Finance Tracker</h1>
+  <div class="api-row">
+    <label>Anthropic API Key:</label>
+    <input type="password" id="apiKey" placeholder="sk-ant-... (optional)" />
+  </div>
+</header>
+
+<main>
+
+  <!-- Summary -->
+  <div class="summary">
+    <div class="card">
+      <div class="label">Total Income</div>
+      <div class="value green" id="sumIncome">$0.00</div>
+    </div>
+    <div class="card">
+      <div class="label">Total Expenses</div>
+      <div class="value red" id="sumExpenses">$0.00</div>
+    </div>
+    <div class="card">
+      <div class="label">Balance</div>
+      <div class="value" id="sumBalance">$0.00</div>
+    </div>
+  </div>
+
+  <!-- Add form + Transaction list -->
+  <div class="layout">
+
+    <div class="panel">
+      <h2>Add Transaction</h2>
+
+      <div class="form-group">
+        <label>Type</label>
+        <div class="type-btns">
+          <button class="type-btn active-expense" id="btnExpense" onclick="setType('expense')">Expense</button>
+          <button class="type-btn"                id="btnIncome"  onclick="setType('income')">Income</button>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label>Amount ($)</label>
+        <input type="number" id="fAmount" placeholder="0.00" min="0" step="0.01" />
+      </div>
+
+      <div class="form-group">
+        <label>Category</label>
+        <select id="fCategory">
+          <option value="">-- select --</option>
+          <option>Rent</option>
+          <option>Groceries</option>
+          <option>Dining Out</option>
+          <option>Transport</option>
+          <option>Utilities</option>
+          <option>Entertainment</option>
+          <option>Shopping</option>
+          <option>Subscriptions</option>
+          <option>Healthcare</option>
+          <option>Salary</option>
+          <option>Freelance</option>
+          <option>Other</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Description</label>
+        <input type="text" id="fDesc" placeholder="Optional note" />
+      </div>
+
+      <div class="form-group">
+        <label>Date</label>
+        <input type="date" id="fDate" />
+      </div>
+
+      <button class="btn" onclick="addTransaction()">Add</button>
+    </div>
+
+    <div class="panel">
+      <h2>Transactions</h2>
+      <div class="txn-list" id="txnList">
+        <div class="empty">No transactions yet.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- AI Analysis -->
+  <div class="ai-panel">
+    <h2>AI Analysis</h2>
+    <button class="ai-btn" id="aiBtn" onclick="runAI()">Analyse my spending</button>
+    <div class="ai-output" id="aiOutput"></div>
+  </div>
+
+  <!-- Category breakdown -->
+  <div class="panel">
+    <h2>Spending by Category</h2>
+    <div id="catBreakdown"><div class="empty">No expense data yet.</div></div>
+  </div>
+
+</main>
+
+<script>
+  let txnType = 'expense';
+
+  document.getElementById('fDate').value = new Date().toISOString().split('T')[0];
+
+  // ── Load data on page load 
+  window.onload = function() {
+    loadTransactions();
+    loadSummary();
+  };
+
+  async function loadTransactions() {
+    const res  = await fetch('/api/transactions');
+    const data = await res.json();
+    renderList(data);
+  }
+
+  async function loadSummary() {
+    const res  = await fetch('/api/summary');
+    const data = await res.json();
+
+    document.getElementById('sumIncome').textContent   = '$' + data.income.toFixed(2);
+    document.getElementById('sumExpenses').textContent = '$' + data.expenses.toFixed(2);
+
+    const bal = document.getElementById('sumBalance');
+    bal.textContent = '$' + Math.abs(data.balance).toFixed(2);
+    bal.className   = 'value ' + (data.balance >= 0 ? 'green' : 'red');
+
+    renderCategories(data.by_category, data.expenses);
+  }
+
+  // ── Render transactions 
+  function renderList(txns) {
+    const el = document.getElementById('txnList');
+    if (!txns.length) {
+      el.innerHTML = '<div class="empty">No transactions yet.</div>';
+      return;
+    }
+    el.innerHTML = txns.map(t => `
+      <div class="txn-item">
+        <div class="txn-left">
+          <span class="txn-cat">${t.category}</span>
+          <span class="txn-desc">${t.description || t.date}</span>
+        </div>
+        <div class="txn-right">
+          <span class="txn-date">${t.date}</span>
+          <span class="txn-amt ${t.type}">${t.type === 'income' ? '+' : '-'}$${t.amount.toFixed(2)}</span>
+          <button class="del-btn" onclick="deleteTxn(${t.id})">✕</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // ── Render category bars 
+  function renderCategories(byCategory, total) {
+    const el      = document.getElementById('catBreakdown');
+    const entries = Object.entries(byCategory).sort((a, b) => b[1] - a[1]);
+    if (!entries.length) {
+      el.innerHTML = '<div class="empty">No expense data yet.</div>';
+      return;
+    }
+    const max = entries[0][1];
+    el.innerHTML = entries.map(([cat, amt]) => `
+      <div class="cat-item">
+        <div class="cat-row">
+          <span>${cat}</span>
+          <span>$${amt.toFixed(2)}</span>
+        </div>
+        <div class="bar-bg">
+          <div class="bar-fill" style="width: ${(amt / max * 100).toFixed(0)}%"></div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // ── Add transaction 
+  async function addTransaction() {
+    const amount   = parseFloat(document.getElementById('fAmount').value);
+    const category = document.getElementById('fCategory').value;
+    const date     = document.getElementById('fDate').value;
+    const desc     = document.getElementById('fDesc').value.trim();
+
+    if (!amount || amount <= 0) { alert('Enter a valid amount.'); return; }
+    if (!category)              { alert('Select a category.');    return; }
+    if (!date)                  { alert('Select a date.');        return; }
+
+    await fetch('/api/transactions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: txnType, amount, category, date, description: desc }),
+    });
+
+    document.getElementById('fAmount').value = '';
+    document.getElementById('fDesc').value   = '';
+
+    loadTransactions();
+    loadSummary();
+  }
+
+  // ── Delete transaction 
+  async function deleteTxn(id) {
+    await fetch('/api/transactions/' + id, { method: 'DELETE' });
+    loadTransactions();
+    loadSummary();
+  }
+
+  // ── Toggle type 
+  function setType(type) {
+    txnType = type;
+    document.getElementById('btnExpense').className = 'type-btn' + (type === 'expense' ? ' active-expense' : '');
+    document.getElementById('btnIncome').className  = 'type-btn' + (type === 'income'  ? ' active-income'  : '');
+  }
+
+  // ── AI Analysis 
+  async function runAI() {
+    const btn    = document.getElementById('aiBtn');
+    const output = document.getElementById('aiOutput');
+    const apiKey = document.getElementById('apiKey').value.trim();
+
+    btn.disabled   = true;
+    btn.textContent = 'Loading...';
+    output.style.display = 'none';
+
+    const res  = await fetch('/api/ai-analysis', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ api_key: apiKey }),
+    });
+    const data = await res.json();
+
+    output.textContent   = data.analysis || data.error || 'Something went wrong.';
+    output.style.display = 'block';
+
+    btn.disabled    = false;
+    btn.textContent = 'Analyse my spending';
+  }
+</script>
+</body>
+</html>
